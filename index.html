@@ -14,7 +14,33 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-fallback" style="display:none;max-width:640px;margin:48px auto;padding:24px;background:#fff;border:1px solid #fecaca;border-radius:12px;font-family:system-ui,sans-serif;color:#0f172a">
+        <h1 style="margin:0 0 8px;font-size:18px;font-weight:600">Nie udało się uruchomić aplikacji</h1>
+        <p id="boot-fallback-msg" style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#475569">
+          Przeglądarka nie mogła załadować zbudowanego skryptu aplikacji. Jeśli publikujesz na GitHub Pages, upewnij się, że w ustawieniach repozytorium (<strong>Settings → Pages → Source</strong>) wybrano <strong>GitHub Actions</strong>, a workflow <code>.github/workflows/deploy.yml</code> zakończył się sukcesem.
+        </p>
+      </div>
+      <noscript>
+        <div style="max-width:640px;margin:48px auto;padding:24px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-family:system-ui,sans-serif;color:#0f172a">
+          Do uruchomienia aplikacji wymagany jest JavaScript.
+        </div>
+      </noscript>
+    </div>
+    <script>
+      window.addEventListener('error', function (ev) {
+        var el = document.getElementById('boot-fallback');
+        var msg = document.getElementById('boot-fallback-msg');
+        if (el) { el.style.display = 'block'; }
+        if (msg && ev && ev.message) {
+          msg.textContent = 'Błąd uruchamiania: ' + ev.message;
+        }
+      });
+      setTimeout(function () {
+        var el = document.getElementById('boot-fallback');
+        if (el) { el.style.display = 'block'; }
+      }, 2500);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
