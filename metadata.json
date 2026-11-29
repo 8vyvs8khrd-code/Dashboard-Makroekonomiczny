@@ -1,0 +1,8 @@
+{
+  "name": "Makroekonomiczny Dashboard",
+  "description": "Statyczna aplikacja webowa do wczytywania lokalnych plików CSV, XLS i XLSX oraz wizualizacji dwóch wskaźników na wykresach liniowych z filtrem lat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
