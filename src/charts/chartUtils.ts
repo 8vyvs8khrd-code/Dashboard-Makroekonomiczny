@@ -1,4 +1,9 @@
-import { IndicatorPoint, IndicatorSeries, YearRange } from '../types/series';
+import {
+  IndicatorPoint,
+  IndicatorSeries,
+  YearRange,
+  YoYCalculationResult,
+} from '../types/series';
 
 export interface YScaleResult {
   min: number;
@@ -11,7 +16,7 @@ export interface ChartSegment {
 }
 
 const numberFormatter = new Intl.NumberFormat('pl-PL', {
-  maximumFractionDigits: 4,
+  maximumFractionDigits: 3,
 });
 
 export function formatNumericValue(value: number): string {
@@ -208,4 +213,96 @@ export function buildYearXTicks(
   }
 
   return selected;
+}
+
+/**
+ * Oblicza zmianę rok do roku w punktach procentowych (pp) w aktywnym zakresie lat:
+ * wartość(rok bieżący) − wartość(rok poprzedni).
+ * Brak roku poprzedniego lub bieżącego (albo wartość null) oznacza brak wyniku, nigdy zero.
+ */
+export function calculateYoYChangePp(
+  series: IndicatorSeries,
+  yearRange: YearRange | null,
+): YoYCalculationResult {
+  const filtered = filterSeriesByYearRange(series, yearRange);
+
+  if (filtered.length === 0) {
+    return {
+      currentYear: yearRange ? yearRange.to : null,
+      previousYear: yearRange ? yearRange.to - 1 : null,
+      currentValue: null,
+      previousValue: null,
+      deltaPp: null,
+      reasonIfMissing: 'Brak obserwacji w wybranym zakresie lat.',
+    };
+  }
+
+  const currentYear = yearRange
+    ? yearRange.to
+    : filtered[filtered.length - 1].year;
+  const previousYear = currentYear - 1;
+
+  // Pobieramy ostatnią obserwację dla bieżącego oraz poprzedniego roku w wybranym zakresie
+  const currentObs = [...filtered]
+    .reverse()
+    .find((pt) => pt.year === currentYear);
+  const previousObs = [...filtered]
+    .reverse()
+    .find((pt) => pt.year === previousYear);
+
+  const currentValue = currentObs ? currentObs.value : null;
+  const previousValue = previousObs ? previousObs.value : null;
+
+  if (currentValue === null && previousValue === null) {
+    return {
+      currentYear,
+      previousYear,
+      currentValue: null,
+      previousValue: null,
+      deltaPp: null,
+      reasonIfMissing: `Brak danych dla roku ${currentYear} oraz ${previousYear} w wybranym zakresie.`,
+    };
+  }
+
+  if (currentValue === null) {
+    return {
+      currentYear,
+      previousYear,
+      currentValue: null,
+      previousValue,
+      deltaPp: null,
+      reasonIfMissing: `Brak wartości dla roku bieżącego (${currentYear}).`,
+    };
+  }
+
+  if (previousValue === null) {
+    return {
+      currentYear,
+      previousYear,
+      currentValue,
+      previousValue: null,
+      deltaPp: null,
+      reasonIfMissing: `Brak wartości dla roku poprzedniego (${previousYear}) w wybranym zakresie.`,
+    };
+  }
+
+  const rawDelta = currentValue - previousValue;
+  const deltaPp = Math.abs(rawDelta) < 1e-12 ? 0 : rawDelta;
+
+  return {
+    currentYear,
+    previousYear,
+    currentValue,
+    previousValue,
+    deltaPp,
+    reasonIfMissing: null,
+  };
+}
+
+export function formatSignedPpValue(deltaPp: number): string {
+  const formatted = formatNumericValue(deltaPp);
+  if (formatted === '0') {
+    return '0 pp';
+  }
+  return deltaPp > 0 ? `+${formatted} pp` : `${formatted} pp`;
 }

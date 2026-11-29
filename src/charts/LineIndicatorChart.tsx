@@ -3,9 +3,11 @@ import { IndicatorPoint, IndicatorSeries, YearRange } from '../types/series';
 import {
   buildLineSegments,
   buildYearXTicks,
+  calculateYoYChangePp,
   computeNiceYScale,
   filterSeriesByYearRange,
   formatNumericValue,
+  formatSignedPpValue,
   formatYAxisLabel,
 } from './chartUtils';
 
@@ -86,6 +88,11 @@ export const LineIndicatorChart: React.FC<LineIndicatorChartProps> = ({
       last: lastNumeric ?? null,
     };
   }, [filteredPoints, numericValues]);
+
+  const yoy = useMemo(
+    () => calculateYoYChangePp(series, yearRange),
+    [series, yearRange],
+  );
 
   const plotWidth = Math.max(200, containerWidth - MARGIN.left - MARGIN.right);
   const plotHeight = CHART_HEIGHT - MARGIN.top - MARGIN.bottom;
@@ -239,7 +246,7 @@ export const LineIndicatorChart: React.FC<LineIndicatorChartProps> = ({
         {filteredPoints.length === 0 ? (
           <div className="h-[340px] flex flex-col items-center justify-center text-center px-4 bg-slate-50/60 border border-dashed border-slate-200 rounded-lg">
             <p className="text-sm font-medium text-slate-700">
-              Brak danych dla wybranego zakresu lat
+              Pusty zakres lat
             </p>
             <p className="mt-1 text-xs text-slate-500">
               Wskaźnik „{series.indicator}” nie posiada wpisów w wybranym zakresie lat.
@@ -248,10 +255,10 @@ export const LineIndicatorChart: React.FC<LineIndicatorChartProps> = ({
         ) : numericValues.length === 0 ? (
           <div className="h-[340px] flex flex-col items-center justify-center text-center px-4 bg-slate-50/60 border border-dashed border-slate-200 rounded-lg">
             <p className="text-sm font-medium text-slate-700">
-              Wszystkie wartości w tym zakresie są puste (brak danych)
+              Pusty zakres lat — brak danych liczbowych
             </p>
             <p className="mt-1 text-xs text-slate-500 tabular-nums">
-              Liczba pustych rekordów: {filteredPoints.length}
+              Liczba pustych rekordów w wybranym okresie: {filteredPoints.length}
             </p>
           </div>
         ) : (
@@ -365,7 +372,7 @@ export const LineIndicatorChart: React.FC<LineIndicatorChartProps> = ({
                 textAnchor="middle"
                 className="fill-slate-600 text-[12px] font-medium"
               >
-                Data
+                Rok
               </text>
 
               {/* Segmenty linii (przerwane przy brakach danych) */}
@@ -469,7 +476,7 @@ export const LineIndicatorChart: React.FC<LineIndicatorChartProps> = ({
                 }}
               >
                 <div className="font-mono text-slate-500 tabular-nums">
-                  {hoveredPoint.dateIso}
+                  {hoveredPoint.year}
                 </div>
                 <div className="mt-0.5 font-medium text-slate-900">
                   {hoveredPoint.value !== null ? (
@@ -485,6 +492,64 @@ export const LineIndicatorChart: React.FC<LineIndicatorChartProps> = ({
             )}
           </div>
         )}
+      </div>
+
+      {/* Wynik obliczenia po stronie klienta: zmiana rok do roku (pp) + wzór */}
+      <div className="border-t border-slate-100 pt-3.5 flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="text-xs font-semibold text-slate-900">
+            Zmiana rok do roku{' '}
+            {yoy.currentYear !== null && yoy.previousYear !== null && (
+              <span className="font-mono font-normal text-slate-500 tabular-nums">
+                ({yoy.currentYear} vs {yoy.previousYear})
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-slate-500">
+            Wzór:{' '}
+            <span className="font-mono text-slate-700">
+              wartość({yoy.currentYear ?? 'rok bieżący'}) − wartość(
+              {yoy.previousYear ?? 'rok poprzedni'}) [pp]
+            </span>
+          </p>
+          {yoy.deltaPp !== null &&
+          yoy.currentValue !== null &&
+          yoy.previousValue !== null &&
+          yoy.currentYear !== null &&
+          yoy.previousYear !== null ? (
+            <p className="text-xs font-mono text-slate-500 tabular-nums">
+              {formatNumericValue(yoy.currentValue)}
+              {series.unit ? ` ${series.unit}` : ''} ({yoy.currentYear}) −{' '}
+              {formatNumericValue(yoy.previousValue)}
+              {series.unit ? ` ${series.unit}` : ''} ({yoy.previousYear})
+            </p>
+          ) : (
+            <p className="text-xs text-slate-500">
+              {yoy.reasonIfMissing ??
+                'Brak roku poprzedniego lub bieżącego w zakresie.'}
+            </p>
+          )}
+        </div>
+
+        <div className="text-right shrink-0">
+          {yoy.deltaPp !== null ? (
+            <span
+              className={`inline-block font-mono text-base font-semibold tabular-nums ${
+                yoy.deltaPp > 0
+                  ? 'text-slate-900'
+                  : yoy.deltaPp < 0
+                    ? 'text-slate-900'
+                    : 'text-slate-700'
+              }`}
+            >
+              {formatSignedPpValue(yoy.deltaPp)}
+            </span>
+          ) : (
+            <span className="inline-block text-sm font-medium italic text-slate-500">
+              Brak wyniku
+            </span>
+          )}
+        </div>
       </div>
     </section>
   );

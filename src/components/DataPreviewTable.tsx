@@ -57,7 +57,7 @@ export const DataPreviewTable: React.FC<DataPreviewTableProps> = ({
           <table className="w-full text-left border-collapse text-sm">
             <thead className="bg-slate-50 sticky top-0 border-b border-slate-200 text-xs font-medium text-slate-600">
               <tr>
-                <th className="py-2.5 px-5">Data</th>
+                <th className="py-2.5 px-5">Rok</th>
                 <th className="py-2.5 px-5">Wskaźnik</th>
                 <th className="py-2.5 px-5 text-right">Wartość</th>
                 <th className="py-2.5 px-5">Jednostka</th>
@@ -70,7 +70,7 @@ export const DataPreviewTable: React.FC<DataPreviewTableProps> = ({
                   className="hover:bg-slate-50/70 transition-colors h-10"
                 >
                   <td className="py-2 px-5 font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
-                    {pt.dateIso}
+                    {pt.year}
                   </td>
                   <td className="py-2 px-5 text-slate-900 font-medium">
                     {pt.indicator}
