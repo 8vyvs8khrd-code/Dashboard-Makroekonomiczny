@@ -1,0 +1,349 @@
+{
+  "info": {
+    "_postman_id": "b915c22e-1ff8-493c-a0ef-c341a20af461",
+    "name": "Projekt - zaliczenie Generatywna AI",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60475041",
+    "_collection_link": "https://go.postman.co/collection/60475041-b915c22e-1ff8-493c-a0ef-c341a20af461?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Inflacja",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));\n\nconst body = pm.response.json();\n\npm.test(\"Structure: [meta, data]\", () => {\n  pm.expect(body).to.be.an(\"array\");\n  pm.expect(body[1]).to.be.an(\"array\").that.is.not.empty;\n  pm.expect(body[1][0]).to.have.all.keys(\"indicator\",\"country\",\"countryiso3code\",\"date\",\"value\",\"unit\",\"obs_status\",\"decimal\");\n});\n\npm.test(\"Value is a number or null, within range\", () => {\n  body[1].forEach(r => {\n    if (r.value !== null) {\n      pm.expect(r.value).to.be.a(\"number\");\n      pm.expect(r.value).to.be.within(-5, 100);\n    }\n  });\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.worldbank.org/v2/country/POL/indicator/FP.CPI.TOTL.ZG?format=json&date=2015:2025",
+          "protocol": "https",
+          "host": [
+            "api",
+            "worldbank",
+            "org"
+          ],
+          "path": [
+            "v2",
+            "country",
+            "POL",
+            "indicator",
+            "FP.CPI.TOTL.ZG"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "json",
+              "description": "Format odpowiedzi. json zwraca dane w JSON"
+            },
+            {
+              "key": "date",
+              "value": "2015:2025",
+              "description": "Zakres lat w postaci od:do. 2015:2025 zwraca dane od 2015 do 2025 włącznie."
+            }
+          ]
+        },
+        "description": "# Inflacja w Polsce (Bank Światowy)\n\nPobiera roczną inflację w Polsce z publicznego API Banku Światowego. Klucz API nie jest wymagany.\n\n## Definicja wskaźnika\n\n- **Kod:** `FP.CPI.TOTL.ZG`\n    \n- **Nazwa:** Inflacja, ceny konsumenckie (roczna zmiana w %)\n    \n- **Znaczenie:** procentowa zmiana indeksu cen konsumenckich (CPI) w porównaniu z rokiem poprzednim.\n    \n- **Jednostka:** % (np. `3.81` oznacza 3,81%; nie mnożyć przez 100).\n    \n- **Częstotliwość:** roczna.\n    \n- **Źródło:** Bank Światowy, World Development Indicators.\n    \n\n## Objaśnienie kodu wskaźnika\n\nKod ma strukturę od ogółu do szczegółu. Poniższy podział wynika ze schematu nazewnictwa wskaźników Banku Światowego.\n\n| Część | Znaczenie |\n| --- | --- |\n| `FP` | Obszar tematyczny: ceny. |\n| `CPI` | Consumer Price Index, indeks cen konsumenckich (koszyk dóbr i usług kupowanych przez przeciętne gospodarstwo domowe). |\n| `TOTL` | Total, wszystkie kategorie łącznie (nie np. tylko żywność lub energia). |\n| `ZG` | Roczna stopa wzrostu w %. To zakończenie zmienia indeks w inflację. |\n\nBez końcówki `ZG` kod `FP.CPI.TOTL` oznacza sam poziom indeksu (liczba w rodzaju 100, 110, 125), a nie procent. Końcówka `ZG` daje zmianę procentową względem roku poprzedniego, czyli inflację.\n\n## Adres i parametry\n\n`GET https://api.worldbank.org/v2/country/{country}/indicator/{indicator}?format=json&date=2015:2025`\n\n| Parametr | Gdzie | Opis | Przykład |\n| --- | --- | --- | --- |\n| `country` | ścieżka | Kod kraju ISO3 | `POL` (Polska) |\n| `indicator` | ścieżka | Kod wskaźnika | `FP.CPI.TOTL.ZG` |\n| `format` | zapytanie | Format odpowiedzi; bez niego API zwraca XML | `json` |\n| `date` | zapytanie | Zakres lat `od:do`, włącznie | `2015:2025` |\n\n## Struktura odpowiedzi\n\nOdpowiedź to tablica dwóch elementów.\n\n**`[0]`** **metadane:**\n\n- `page`, `pages`, `per_page`, `total`: stronicowanie (domyślnie 50 rekordów na stronę).\n    \n- `sourceid`: identyfikator źródła danych.\n    \n- `lastupdated`: data ostatniej aktualizacji danych.\n    \n\n**`[1]`** **obserwacje (jeden obiekt na rok, od najnowszego):**\n\n- `date`: rok (tekst, np. `\"2024\"`).\n    \n- `value`: wartość w procentach; liczba albo `null`, gdy brak danych.\n    \n- `unit`: jednostka; dla tego wskaźnika pusta, jednostką jest %.\n    \n- `indicator.id`, `indicator.value`: kod i nazwa wskaźnika.\n    \n- `country.id`, `country.value`: kod i nazwa kraju.\n    \n- `countryiso3code`: trzyliterowy kod kraju.\n    \n- `obs_status`, `decimal`: pola pomocnicze (`decimal` to liczba miejsc po przecinku).\n    \n\n## Testy w tym żądaniu\n\n1. Status HTTP jest równy 200.\n    \n2. Struktura: odpowiedź jest tablicą, a `[1]` jest niepustą tablicą z wymaganymi polami.\n    \n3. Typ i zakres: `value` jest liczbą (lub `null`) w przedziale od -5 do 100.\n    \n\n## Uwagi\n\n- Przy błędnym parametrze API może zwrócić status 200 i obiekt z polem `message` zamiast danych. Dlatego test struktury jest potrzebny, a sam status nie wystarcza.\n    \n- Brak danych dla danego roku to `null`, nie zero.\n    \n- Zmiana między latami dla stopy procentowej to punkty procentowe (pp), nie %.\n    \n- Przy porównaniu z arkuszem sprawdź jednostkę, definicję wskaźnika i datę aktualizacji (`lastupdated`)."
+      },
+      "response": [
+        {
+          "name": "Inflacja PL 2015:2025_example",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://api.worldbank.org/v2/country/POL/indicator/FP.CPI.TOTL.ZG?format=json&date=2015:2025",
+              "protocol": "https",
+              "host": [
+                "api",
+                "worldbank",
+                "org"
+              ],
+              "path": [
+                "v2",
+                "country",
+                "POL",
+                "indicator",
+                "FP.CPI.TOTL.ZG"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json",
+                  "description": "Format odpowiedzi. json zwraca dane w JSON"
+                },
+                {
+                  "key": "date",
+                  "value": "2015:2025",
+                  "description": "Zakres lat w postaci od:do. 2015:2025 zwraca dane od 2015 do 2025 włącznie."
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Date",
+              "value": "Sun, 29 Nov 2026 14:49:14 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json;charset=utf-8"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "set-cookie",
+              "value": "__cf_bm=EQ1uKSE3UX4VxSiOzT88BLi8psLoDcJanhl0qqzp5Hw-1795963754.3478873-1.0.1.1-PUuu3G2hOHEOizXsSIZQ1nSvLYyunSdnBHUiOMk2m5jomAAqH4EQXVBMYdRjMNd2vVRjKby6lYpSKAHcrhj6dd3j32pb5lEasXDLymV_NgPsdTdphd5Zxgyn_SQmJW6s; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=worldbank.org; Expires=Sun, 29 Nov 2026 15:19:14 GMT"
+            },
+            {
+              "key": "set-cookie",
+              "value": "_cfuvid=VpsB1oOzsE1OLiVnTwW704HyMrI6qCp3Tipgw7jic04-1795963754.3478873-1.0.1.1-TWY0Cn4XfiMZypMEPQbMvEf2IgSs7RzU_6LF.CA.O2A; HttpOnly; SameSite=None; Secure; Path=/; Domain=worldbank.org"
+            },
+            {
+              "key": "CF-Ray",
+              "value": "a6226af8afef67bc-IAD"
+            },
+            {
+              "key": "CF-Cache-Status",
+              "value": "HIT"
+            },
+            {
+              "key": "Access-Control-Allow-Origin",
+              "value": "*"
+            },
+            {
+              "key": "Age",
+              "value": "2191"
+            },
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=86400"
+            },
+            {
+              "key": "Content-Encoding",
+              "value": "gzip"
+            },
+            {
+              "key": "Expires",
+              "value": "Mon, 30 Nov 2026 14:49:14 GMT"
+            },
+            {
+              "key": "Last-Modified",
+              "value": "Sun, 29 Nov 2026 14:12:42 GMT"
+            },
+            {
+              "key": "Server",
+              "value": "cloudflare"
+            },
+            {
+              "key": "Vary",
+              "value": "accept-encoding"
+            },
+            {
+              "key": "Access-Control-Allow-Headers",
+              "value": "X-Requested-With"
+            },
+            {
+              "key": "Access-Control-Allow-Methods",
+              "value": "GET"
+            },
+            {
+              "key": "Request-Context",
+              "value": "appId=cid-v1:da002513-bd8b-4441-9f30-737944134422"
+            },
+            {
+              "key": "X-Powered-By",
+              "value": "ASP.NET"
+            }
+          ],
+          "cookie": [],
+          "body": "[\n  {\n    \"page\": 1,\n    \"pages\": 1,\n    \"per_page\": 50,\n    \"total\": 11,\n    \"sourceid\": \"2\",\n    \"lastupdated\": \"2026-11-11\"\n  },\n  [\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2025\",\n      \"value\": 3.81419531520146,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2024\",\n      \"value\": 3.79060897630196,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2023\",\n      \"value\": 11.5289127961104,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2022\",\n      \"value\": 14.4294507575757,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2021\",\n      \"value\": 5.05502704719272,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2020\",\n      \"value\": 3.37446972618589,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2019\",\n      \"value\": 2.22747880938291,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2018\",\n      \"value\": 1.81295156542688,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2017\",\n      \"value\": 2.07593553673859,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2016\",\n      \"value\": -0.664767331433962,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2015\",\n      \"value\": -0.874125874125862,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    }\n  ]\n]"
+        }
+      ]
+    },
+    {
+      "name": "Bezrobocie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));\n\nconst body = pm.response.json();\n\npm.test(\"Structure: [meta, data]\", () => {\n  pm.expect(body).to.be.an(\"array\");\n  pm.expect(body[1]).to.be.an(\"array\").that.is.not.empty;\n  pm.expect(body[1][0]).to.have.all.keys(\"indicator\",\"country\",\"countryiso3code\",\"date\",\"value\",\"unit\",\"obs_status\",\"decimal\");\n});\n\npm.test(\"Value is a number or null, within range\", () => {\n  body[1].forEach(r => {\n    if (r.value !== null) {\n      pm.expect(r.value).to.be.a(\"number\");\n      pm.expect(r.value).to.be.within(0, 40);\n    }\n  });\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.worldbank.org/v2/country/POL/indicator/SL.UEM.TOTL.ZS?format=json&date=2015:2025",
+          "protocol": "https",
+          "host": [
+            "api",
+            "worldbank",
+            "org"
+          ],
+          "path": [
+            "v2",
+            "country",
+            "POL",
+            "indicator",
+            "SL.UEM.TOTL.ZS"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "json"
+            },
+            {
+              "key": "date",
+              "value": "2015:2025"
+            }
+          ]
+        },
+        "description": "# Bezrobocie w Polsce (Bank Światowy)\n\nPobiera roczną stopę bezrobocia w Polsce z publicznego API Banku Światowego. Klucz API nie jest wymagany.\n\n## Definicja wskaźnika\n\n- **Kod:** `SL.UEM.TOTL.ZS`\n    \n- **Nazwa:** Bezrobocie, ogółem (% siły roboczej)\n    \n- **Znaczenie:** odsetek osób w sile roboczej, które nie mają pracy, ale jej szukają i są gotowe ją podjąć. Dane to modelowane szacunki ILO.\n    \n- **Jednostka:** % (np. `5.2` oznacza 5,2%; nie mnożyć przez 100).\n    \n- **Częstotliwość:** roczna.\n    \n- **Źródło:** Bank Światowy, World Development Indicators.\n    \n\n## Objaśnienie kodu wskaźnika\n\nKod ma strukturę od ogółu do szczegółu. Poniższy podział wynika ze schematu nazewnictwa wskaźników Banku Światowego.\n\n| Część | Znaczenie |\n| --- | --- |\n| `SL` | Obszar tematyczny: ochrona socjalna i rynek pracy. |\n| `UEM` | Unemployment, bezrobocie. |\n| `TOTL` | Total, mężczyźni i kobiety łącznie. |\n| `ZS` | Udział w % (share), tutaj w całkowitej sile roboczej. |\n\nKońcówka kodu mówi, w jakiej jednostce jest wartość: `ZG` oznacza roczną stopę wzrostu w %, a `ZS` udział w %.\n\n## Adres i parametry\n\n`GET https://api.worldbank.org/v2/country/{country}/indicator/{indicator}?format=json&date=2015:2025`\n\n| Parametr | Gdzie | Opis | Przykład |\n| --- | --- | --- | --- |\n| `country` | ścieżka | Kod kraju ISO3 | `POL` (Polska) |\n| `indicator` | ścieżka | Kod wskaźnika | `SL.UEM.TOTL.ZS` |\n| `format` | zapytanie | Format odpowiedzi; bez niego API zwraca XML | `json` |\n| `date` | zapytanie | Zakres lat `od:do`, włącznie | `2015:2025` |\n\n## Struktura odpowiedzi\n\nOdpowiedź to tablica dwóch elementów.\n\n**`[0]`** **metadane:**\n\n- `page`, `pages`, `per_page`, `total`: stronicowanie (domyślnie 50 rekordów na stronę).\n    \n- `sourceid`: identyfikator źródła danych.\n    \n- `lastupdated`: data ostatniej aktualizacji danych.\n    \n\n**`[1]`** **obserwacje (jeden obiekt na rok, od najnowszego):**\n\n- `date`: rok (tekst, np. `\"2024\"`).\n    \n- `value`: wartość w procentach; liczba albo `null`, gdy brak danych.\n    \n- `unit`: jednostka; dla tego wskaźnika pusta, jednostką jest %.\n    \n- `indicator.id`, `indicator.value`: kod i nazwa wskaźnika.\n    \n- `country.id`, `country.value`: kod i nazwa kraju.\n    \n- `countryiso3code`: trzyliterowy kod kraju.\n    \n- `obs_status`, `decimal`: pola pomocnicze (`decimal` to liczba miejsc po przecinku).\n    \n\n## Testy w tym żądaniu\n\n1. Status HTTP jest równy 200.\n    \n2. Struktura: odpowiedź jest tablicą, a `[1]` jest niepustą tablicą z wymaganymi polami.\n    \n3. Typ i zakres: `value` jest liczbą (lub `null`) w przedziale od 0 do 40.\n    \n\n## Uwagi\n\n- Przy błędnym parametrze API może zwrócić status 200 i obiekt z polem `message` zamiast danych. Dlatego test struktury jest potrzebny, a sam status nie wystarcza.\n    \n- Brak danych dla danego roku to `null`, nie zero.\n    \n- Zmiana między latami dla stopy procentowej to punkty procentowe (pp), nie %.\n    \n- Przy porównaniu z arkuszem sprawdź jednostkę, definicję wskaźnika i datę aktualizacji (`lastupdated`)."
+      },
+      "response": [
+        {
+          "name": "Bezrobocie PL 2015:2025_example",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://api.worldbank.org/v2/country/POL/indicator/SL.UEM.TOTL.ZS?format=json&date=2015:2025",
+              "protocol": "https",
+              "host": [
+                "api",
+                "worldbank",
+                "org"
+              ],
+              "path": [
+                "v2",
+                "country",
+                "POL",
+                "indicator",
+                "SL.UEM.TOTL.ZS"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                },
+                {
+                  "key": "date",
+                  "value": "2015:2025"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Date",
+              "value": "Sun, 29 Nov 2026 14:35:29 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json;charset=utf-8"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "set-cookie",
+              "value": "__cf_bm=rt4XMoeFKMiGuTiEKO24wvXndbbmwRaDm0_LbjtDoeo-1795962929.2354038-1.0.1.1-O0iBfqO3qhNTci6OFyyv1tv59Nr6CLe4fD2HgO5o0.aETWhF5KvTd7FPgRr0u2sjlqppaTWacB2_7W8lNagd22lqVswTj.wEeqDOCm.prj5raZNqj4iSYQQjZb5cHOO4; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=worldbank.org; Expires=Sun, 29 Nov 2026 15:05:29 GMT"
+            },
+            {
+              "key": "set-cookie",
+              "value": "_cfuvid=v_xXFuuOW3HyRB_Fk25oycbq1tg351tYTl2dXKbSO3U-1795962929.2354038-1.0.1.1-gt1ZQO6L6kK27CPhWVpTRXvyI_y1Sd1UvTqUjSRoLco; HttpOnly; SameSite=None; Secure; Path=/; Domain=worldbank.org"
+            },
+            {
+              "key": "CF-Ray",
+              "value": "a62256d3ba224967-IAD"
+            },
+            {
+              "key": "CF-Cache-Status",
+              "value": "HIT"
+            },
+            {
+              "key": "Access-Control-Allow-Origin",
+              "value": "*"
+            },
+            {
+              "key": "Age",
+              "value": "1253"
+            },
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=86129"
+            },
+            {
+              "key": "Content-Encoding",
+              "value": "gzip"
+            },
+            {
+              "key": "Expires",
+              "value": "Mon, 30 Nov 2026 14:30:58 GMT"
+            },
+            {
+              "key": "Last-Modified",
+              "value": "Sun, 29 Nov 2026 14:10:05 GMT"
+            },
+            {
+              "key": "Server",
+              "value": "cloudflare"
+            },
+            {
+              "key": "Vary",
+              "value": "accept-encoding"
+            },
+            {
+              "key": "Access-Control-Allow-Headers",
+              "value": "X-Requested-With"
+            },
+            {
+              "key": "Access-Control-Allow-Methods",
+              "value": "GET"
+            },
+            {
+              "key": "Request-Context",
+              "value": "appId=cid-v1:da002513-bd8b-4441-9f30-737944134422"
+            },
+            {
+              "key": "X-Powered-By",
+              "value": "ASP.NET"
+            }
+          ],
+          "cookie": [],
+          "body": "[\n  {\n    \"page\": 1,\n    \"pages\": 1,\n    \"per_page\": 50,\n    \"total\": 11,\n    \"sourceid\": \"2\",\n    \"lastupdated\": \"2026-11-11\"\n  },\n  [\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2025\",\n      \"value\": 2.976,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2024\",\n      \"value\": 2.807,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2023\",\n      \"value\": 2.743,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2022\",\n      \"value\": 2.811,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2021\",\n      \"value\": 3.268,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2020\",\n      \"value\": 3.155,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2019\",\n      \"value\": 3.267,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2018\",\n      \"value\": 3.835,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2017\",\n      \"value\": 4.867,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2016\",\n      \"value\": 6.141,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2015\",\n      \"value\": 7.475,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    }\n  ]\n]"
+        }
+      ]
+    }
+  ]
+}
