@@ -32,3 +32,41 @@ Wartości są zgodne w granicach zaokrąglenia. Strona podaje jedno miejsce po p
 
 ### Uwaga o niezależności źródeł
 Strona i API to to samo źródło (Bank Światowy), więc porównanie sprawdza poprawność pobrania i przepisania danych, a nie niezależność źródeł.
+
+
+
+
+## Źródła danych
+
+### Dane główne: Bank Światowy (World Development Indicators)
+Dashboard pokazuje inflację i bezrobocie w Polsce w latach 2015–2025. Dane pochodzą z publicznego API Banku Światowego, które nie wymaga klucza.
+
+| Wskaźnik | Kod | Opis | Jednostka | Częstotliwość |
+|---|---|---|---|---|
+| Inflacja | `FP.CPI.TOTL.ZG` | Inflacja, ceny konsumenckie (roczna zmiana w %) | % | roczna |
+| Bezrobocie | `SL.UEM.TOTL.ZS` | Bezrobocie ogółem (% siły roboczej), modelowane szacunki ILO | % | roczna |
+
+**Adresy żądań:**
+- Inflacja: `https://api.worldbank.org/v2/country/POL/indicator/FP.CPI.TOTL.ZG?format=json&date=2015:2025`
+- Bezrobocie: `https://api.worldbank.org/v2/country/POL/indicator/SL.UEM.TOTL.ZS?format=json&date=2015:2025`
+
+**Opis parametrów i pól odpowiedzi** znajduje się w kolekcji Postmana (zakładka Docs każdego żądania). Data ostatniej aktualizacji danych według API: 2026-11-11 (pole `lastupdated`).
+
+**Dokumentacja API:** https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api-documentation
+
+**Strony wskaźników:**
+- Inflacja: https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG?locations=PL
+- Bezrobocie: https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS?locations=PL
+
+**Licencja:** dane Banku Światowego są udostępniane na otwartej licencji (CC BY 4.0). Źródło należy podawać przy ich wykorzystaniu.
+
+### Pliki z danymi w repozytorium (prototyp)
+- `data/dane_world_bank.csv`: prawdziwe dane (Bank Światowy, Polska, 2015–2025) w formacie `data, wskaznik, wartosc, jednostka`. Utworzone z odpowiedzi API i użyte do prototypu oraz porównania.
+- `data/proba.csv`: fikcyjna próbka z polecenia, służy tylko do testu importu.
+- `data/dane_testowe.csv`: fikcyjne dane testowe (2015–2025), służą tylko do testu importu, filtra lat i brakującej wartości.
+
+### Dodatkowe źródło porównawcze
+Do sprawdzenia zgodności wartości użyłem strony data.worldbank.org (to samo źródło co API). Szczegóły w sekcji „Porównanie danych z API i ze strony Banku Światowego”.
+
+### Narzędzia
+Prototyp i integrację API zbudowano w Google AI Studio. Żądania i testy API przygotowano w Postmanie (kolekcja w repozytorium).
