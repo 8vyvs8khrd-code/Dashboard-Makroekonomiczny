@@ -61,7 +61,7 @@ Dashboard pokazuje inflację i bezrobocie w Polsce w latach 2015–2025. Dane po
 **Licencja:** dane Banku Światowego są udostępniane na otwartej licencji (CC BY 4.0). Źródło należy podawać przy ich wykorzystaniu.
 
 ### Pliki z danymi w repozytorium (prototyp)
-- `data/dane_world_bank.csv`: prawdziwe dane (Bank Światowy, Polska, 2015–2025) w formacie `data, wskaznik, wartosc, jednostka`. Utworzone z odpowiedzi API i użyte do prototypu oraz porównania.
+- `data/dane_world_bank.xlx`: prawdziwe dane (Bank Światowy, Polska, 2015–2025) w formacie `data, wskaznik, wartosc, jednostka`. Utworzone z odpowiedzi API i użyte do prototypu oraz porównania.
 - `data/proba.csv`: fikcyjna próbka z polecenia, służy tylko do testu importu.
 - `data/dane_testowe.csv`: fikcyjne dane testowe (2015–2025), służą tylko do testu importu, filtra lat i brakującej wartości.
 
