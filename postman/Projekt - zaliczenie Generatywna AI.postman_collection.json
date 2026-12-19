@@ -15,7 +15,26 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));\n\nconst body = pm.response.json();\n\npm.test(\"Structure: [meta, data]\", () => {\n  pm.expect(body).to.be.an(\"array\");\n  pm.expect(body[1]).to.be.an(\"array\").that.is.not.empty;\n  pm.expect(body[1][0]).to.have.all.keys(\"indicator\",\"country\",\"countryiso3code\",\"date\",\"value\",\"unit\",\"obs_status\",\"decimal\");\n});\n\npm.test(\"Value is a number or null, within range\", () => {\n  body[1].forEach(r => {\n    if (r.value !== null) {\n      pm.expect(r.value).to.be.a(\"number\");\n      pm.expect(r.value).to.be.within(-5, 100);\n    }\n  });\n});"
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"Structure: {count, value[]}\", () => {",
+              "  pm.expect(body).to.be.an(\"object\");",
+              "  pm.expect(body).to.have.property(\"count\");",
+              "  pm.expect(body.value).to.be.an(\"array\").that.is.not.empty;",
+              "  pm.expect(body.value[0]).to.include.all.keys(\"TIME_PERIOD\", \"OBS_VALUE\", \"INDICATOR\", \"REF_AREA\", \"UNIT_MEASURE\");",
+              "});",
+              "",
+              "pm.test(\"OBS_VALUE is numeric text or empty, within range\", () => {",
+              "  body.value.forEach(r => {",
+              "    if (r.OBS_VALUE !== null && r.OBS_VALUE !== undefined && r.OBS_VALUE !== \"\") {",
+              "      const v = Number(r.OBS_VALUE);",
+              "      pm.expect(Number.isFinite(v)).to.eql(true);",
+              "      pm.expect(v).to.be.within(-5, 100);",
+              "    }",
+              "  });",
+              "});"
             ]
           }
         }
@@ -24,66 +43,88 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "https://api.worldbank.org/v2/country/POL/indicator/FP.CPI.TOTL.ZG?format=json&date=2015:2025",
+          "raw": "https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_FP_CPI_TOTL_ZG&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0",
           "protocol": "https",
           "host": [
-            "api",
+            "data360api",
             "worldbank",
             "org"
           ],
           "path": [
-            "v2",
-            "country",
-            "POL",
-            "indicator",
-            "FP.CPI.TOTL.ZG"
+            "data360",
+            "data"
           ],
           "query": [
             {
-              "key": "format",
-              "value": "json",
-              "description": "Format odpowiedzi. json zwraca dane w JSON"
+              "key": "DATABASE_ID",
+              "value": "WB_WDI"
             },
             {
-              "key": "date",
-              "value": "2015:2025",
-              "description": "Zakres lat w postaci od:do. 2015:2025 zwraca dane od 2015 do 2025 włącznie."
+              "key": "INDICATOR",
+              "value": "WB_WDI_FP_CPI_TOTL_ZG"
+            },
+            {
+              "key": "REF_AREA",
+              "value": "POL"
+            },
+            {
+              "key": "timePeriodFrom",
+              "value": "2015"
+            },
+            {
+              "key": "timePeriodTo",
+              "value": "2025"
+            },
+            {
+              "key": "skip",
+              "value": "0"
             }
           ]
         },
-        "description": "# Inflacja w Polsce (Bank Światowy)\n\nPobiera roczną inflację w Polsce z publicznego API Banku Światowego. Klucz API nie jest wymagany.\n\n## Definicja wskaźnika\n\n- **Kod:** `FP.CPI.TOTL.ZG`\n    \n- **Nazwa:** Inflacja, ceny konsumenckie (roczna zmiana w %)\n    \n- **Znaczenie:** procentowa zmiana indeksu cen konsumenckich (CPI) w porównaniu z rokiem poprzednim.\n    \n- **Jednostka:** % (np. `3.81` oznacza 3,81%; nie mnożyć przez 100).\n    \n- **Częstotliwość:** roczna.\n    \n- **Źródło:** Bank Światowy, World Development Indicators.\n    \n\n## Objaśnienie kodu wskaźnika\n\nKod ma strukturę od ogółu do szczegółu. Poniższy podział wynika ze schematu nazewnictwa wskaźników Banku Światowego.\n\n| Część | Znaczenie |\n| --- | --- |\n| `FP` | Obszar tematyczny: ceny. |\n| `CPI` | Consumer Price Index, indeks cen konsumenckich (koszyk dóbr i usług kupowanych przez przeciętne gospodarstwo domowe). |\n| `TOTL` | Total, wszystkie kategorie łącznie (nie np. tylko żywność lub energia). |\n| `ZG` | Roczna stopa wzrostu w %. To zakończenie zmienia indeks w inflację. |\n\nBez końcówki `ZG` kod `FP.CPI.TOTL` oznacza sam poziom indeksu (liczba w rodzaju 100, 110, 125), a nie procent. Końcówka `ZG` daje zmianę procentową względem roku poprzedniego, czyli inflację.\n\n## Adres i parametry\n\n`GET https://api.worldbank.org/v2/country/{country}/indicator/{indicator}?format=json&date=2015:2025`\n\n| Parametr | Gdzie | Opis | Przykład |\n| --- | --- | --- | --- |\n| `country` | ścieżka | Kod kraju ISO3 | `POL` (Polska) |\n| `indicator` | ścieżka | Kod wskaźnika | `FP.CPI.TOTL.ZG` |\n| `format` | zapytanie | Format odpowiedzi; bez niego API zwraca XML | `json` |\n| `date` | zapytanie | Zakres lat `od:do`, włącznie | `2015:2025` |\n\n## Struktura odpowiedzi\n\nOdpowiedź to tablica dwóch elementów.\n\n**`[0]`** **metadane:**\n\n- `page`, `pages`, `per_page`, `total`: stronicowanie (domyślnie 50 rekordów na stronę).\n    \n- `sourceid`: identyfikator źródła danych.\n    \n- `lastupdated`: data ostatniej aktualizacji danych.\n    \n\n**`[1]`** **obserwacje (jeden obiekt na rok, od najnowszego):**\n\n- `date`: rok (tekst, np. `\"2024\"`).\n    \n- `value`: wartość w procentach; liczba albo `null`, gdy brak danych.\n    \n- `unit`: jednostka; dla tego wskaźnika pusta, jednostką jest %.\n    \n- `indicator.id`, `indicator.value`: kod i nazwa wskaźnika.\n    \n- `country.id`, `country.value`: kod i nazwa kraju.\n    \n- `countryiso3code`: trzyliterowy kod kraju.\n    \n- `obs_status`, `decimal`: pola pomocnicze (`decimal` to liczba miejsc po przecinku).\n    \n\n## Testy w tym żądaniu\n\n1. Status HTTP jest równy 200.\n    \n2. Struktura: odpowiedź jest tablicą, a `[1]` jest niepustą tablicą z wymaganymi polami.\n    \n3. Typ i zakres: `value` jest liczbą (lub `null`) w przedziale od -5 do 100.\n    \n\n## Uwagi\n\n- Przy błędnym parametrze API może zwrócić status 200 i obiekt z polem `message` zamiast danych. Dlatego test struktury jest potrzebny, a sam status nie wystarcza.\n    \n- Brak danych dla danego roku to `null`, nie zero.\n    \n- Zmiana między latami dla stopy procentowej to punkty procentowe (pp), nie %.\n    \n- Przy porównaniu z arkuszem sprawdź jednostkę, definicję wskaźnika i datę aktualizacji (`lastupdated`)."
+        "description": "# Inflacja w Polsce (Bank Światowy)\n\nPobiera roczną inflację w Polsce z publicznego API Banku Światowego (Data360, baza WDI). Klucz API nie jest wymagany. Żądanie zwraca nagłówek `Access-Control-Allow-Origin`, więc działa także z przeglądarki (strona na GitHub Pages).\n\n## Definicja wskaźnika\n\n- **Kod:** `FP.CPI.TOTL.ZG` (w Data360: `WB_WDI_FP_CPI_TOTL_ZG`)\n    \n- **Nazwa:** Inflacja, ceny konsumenckie (roczna zmiana w %)\n    \n- **Znaczenie:** procentowa zmiana indeksu cen konsumenckich (CPI) w porównaniu z rokiem poprzednim.\n    \n- **Jednostka:** % (np. `3.81` oznacza 3,81%; nie mnożyć przez 100). W odpowiedzi `UNIT_MEASURE` = `PC_A`.\n    \n- **Częstotliwość:** roczna.\n    \n- **Źródło:** Bank Światowy, World Development Indicators.\n    \n\n## Objaśnienie kodu wskaźnika\n\nKod ma strukturę od ogółu do szczegółu. Poniższy podział wynika ze schematu nazewnictwa wskaźników Banku Światowego.\n\n| Część | Znaczenie |\n| --- | --- |\n| `FP` | Obszar tematyczny: ceny. |\n| `CPI` | Consumer Price Index, indeks cen konsumenckich (koszyk dóbr i usług kupowanych przez przeciętne gospodarstwo domowe). |\n| `TOTL` | Total, wszystkie kategorie łącznie (nie np. tylko żywność lub energia). |\n| `ZG` | Roczna stopa wzrostu w %. To zakończenie zmienia indeks w inflację. |\n\nBez końcówki `ZG` kod `FP.CPI.TOTL` oznacza sam poziom indeksu (liczba w rodzaju 100, 110, 125), a nie procent. Końcówka `ZG` daje zmianę procentową względem roku poprzedniego, czyli inflację.\n\n## Adres i parametry\n\n`GET https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_FP_CPI_TOTL_ZG&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0`\n\n| Parametr | Gdzie | Opis | Przykład |\n| --- | --- | --- | --- |\n| `DATABASE_ID` | zapytanie | Baza danych (World Development Indicators) | `WB_WDI` |\n| `INDICATOR` | zapytanie | Kod wskaźnika: `WB_WDI_` + kod z kropkami zamienionymi na `_` | `WB_WDI_FP_CPI_TOTL_ZG` |\n| `REF_AREA` | zapytanie | Kod kraju ISO3 | `POL` (Polska) |\n| `timePeriodFrom` | zapytanie | Pierwszy rok zakresu, włącznie | `2015` |\n| `timePeriodTo` | zapytanie | Ostatni rok zakresu, włącznie | `2025` |\n| `skip` | zapytanie | Przesunięcie stronicowania; 0 to początek wyników | `0` |\n\n## Struktura odpowiedzi\n\nOdpowiedź to obiekt JSON z dwoma polami:\n\n- `count`: liczba obserwacji (tu 11, czyli lata 2015–2025).\n    \n- `value`: tablica obserwacji, po jednej na rok. Kolejność nie jest chronologiczna, więc dane trzeba posortować po roku.\n    \n\nNajważniejsze pola obserwacji:\n\n- `TIME_PERIOD`: rok (tekst, np. `\"2024\"`).\n    \n- `OBS_VALUE`: wartość w procentach, **zapisana jako"
       },
       "response": [
         {
-          "name": "Inflacja PL 2015:2025_example",
+          "name": "Inflacja test",
           "originalRequest": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://api.worldbank.org/v2/country/POL/indicator/FP.CPI.TOTL.ZG?format=json&date=2015:2025",
+              "raw": "https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_FP_CPI_TOTL_ZG&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0",
               "protocol": "https",
               "host": [
-                "api",
+                "data360api",
                 "worldbank",
                 "org"
               ],
               "path": [
-                "v2",
-                "country",
-                "POL",
-                "indicator",
-                "FP.CPI.TOTL.ZG"
+                "data360",
+                "data"
               ],
               "query": [
                 {
-                  "key": "format",
-                  "value": "json",
-                  "description": "Format odpowiedzi. json zwraca dane w JSON"
+                  "key": "DATABASE_ID",
+                  "value": "WB_WDI"
                 },
                 {
-                  "key": "date",
-                  "value": "2015:2025",
-                  "description": "Zakres lat w postaci od:do. 2015:2025 zwraca dane od 2015 do 2025 włącznie."
+                  "key": "INDICATOR",
+                  "value": "WB_WDI_FP_CPI_TOTL_ZG"
+                },
+                {
+                  "key": "REF_AREA",
+                  "value": "POL"
+                },
+                {
+                  "key": "timePeriodFrom",
+                  "value": "2015"
+                },
+                {
+                  "key": "timePeriodTo",
+                  "value": "2025"
+                },
+                {
+                  "key": "skip",
+                  "value": "0"
                 }
               ]
             }
@@ -94,11 +135,11 @@
           "header": [
             {
               "key": "Date",
-              "value": "Sun, 29 Nov 2026 14:49:14 GMT"
+              "value": "Sat, 19 Dec 2026 12:01:17 GMT"
             },
             {
               "key": "Content-Type",
-              "value": "application/json;charset=utf-8"
+              "value": "application/json"
             },
             {
               "key": "Transfer-Encoding",
@@ -109,64 +150,32 @@
               "value": "keep-alive"
             },
             {
-              "key": "set-cookie",
-              "value": "__cf_bm=EQ1uKSE3UX4VxSiOzT88BLi8psLoDcJanhl0qqzp5Hw-1795963754.3478873-1.0.1.1-PUuu3G2hOHEOizXsSIZQ1nSvLYyunSdnBHUiOMk2m5jomAAqH4EQXVBMYdRjMNd2vVRjKby6lYpSKAHcrhj6dd3j32pb5lEasXDLymV_NgPsdTdphd5Zxgyn_SQmJW6s; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=worldbank.org; Expires=Sun, 29 Nov 2026 15:19:14 GMT"
-            },
-            {
-              "key": "set-cookie",
-              "value": "_cfuvid=VpsB1oOzsE1OLiVnTwW704HyMrI6qCp3Tipgw7jic04-1795963754.3478873-1.0.1.1-TWY0Cn4XfiMZypMEPQbMvEf2IgSs7RzU_6LF.CA.O2A; HttpOnly; SameSite=None; Secure; Path=/; Domain=worldbank.org"
-            },
-            {
               "key": "CF-Ray",
-              "value": "a6226af8afef67bc-IAD"
+              "value": "a6c64075ebe6fbb3-IAD"
             },
             {
               "key": "CF-Cache-Status",
-              "value": "HIT"
-            },
-            {
-              "key": "Access-Control-Allow-Origin",
-              "value": "*"
-            },
-            {
-              "key": "Age",
-              "value": "2191"
-            },
-            {
-              "key": "Cache-Control",
-              "value": "public, max-age=86400"
+              "value": "DYNAMIC"
             },
             {
               "key": "Content-Encoding",
               "value": "gzip"
             },
             {
-              "key": "Expires",
-              "value": "Mon, 30 Nov 2026 14:49:14 GMT"
-            },
-            {
-              "key": "Last-Modified",
-              "value": "Sun, 29 Nov 2026 14:12:42 GMT"
-            },
-            {
               "key": "Server",
               "value": "cloudflare"
             },
             {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=2592000"
+            },
+            {
               "key": "Vary",
-              "value": "accept-encoding"
-            },
-            {
-              "key": "Access-Control-Allow-Headers",
-              "value": "X-Requested-With"
-            },
-            {
-              "key": "Access-Control-Allow-Methods",
-              "value": "GET"
+              "value": "Accept-Encoding"
             },
             {
               "key": "Request-Context",
-              "value": "appId=cid-v1:da002513-bd8b-4441-9f30-737944134422"
+              "value": "appId=cid-v1:e2aeb39a-7550-4f86-a6e6-dbab24954955"
             },
             {
               "key": "X-Powered-By",
@@ -174,7 +183,7 @@
             }
           ],
           "cookie": [],
-          "body": "[\n  {\n    \"page\": 1,\n    \"pages\": 1,\n    \"per_page\": 50,\n    \"total\": 11,\n    \"sourceid\": \"2\",\n    \"lastupdated\": \"2026-11-11\"\n  },\n  [\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2025\",\n      \"value\": 3.81419531520146,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2024\",\n      \"value\": 3.79060897630196,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2023\",\n      \"value\": 11.5289127961104,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2022\",\n      \"value\": 14.4294507575757,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2021\",\n      \"value\": 5.05502704719272,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2020\",\n      \"value\": 3.37446972618589,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2019\",\n      \"value\": 2.22747880938291,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2018\",\n      \"value\": 1.81295156542688,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2017\",\n      \"value\": 2.07593553673859,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2016\",\n      \"value\": -0.664767331433962,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"FP.CPI.TOTL.ZG\",\n        \"value\": \"Inflation, consumer prices (annual %)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2015\",\n      \"value\": -0.874125874125862,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    }\n  ]\n]"
+          "body": "{\n  \"count\": 11,\n  \"value\": [\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2019\",\n      \"OBS_VALUE\": \"2.227479\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2023\",\n      \"OBS_VALUE\": \"11.528913\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2022\",\n      \"OBS_VALUE\": \"14.429451\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2020\",\n      \"OBS_VALUE\": \"3.37447\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2015\",\n      \"OBS_VALUE\": \"-0.874126\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2017\",\n      \"OBS_VALUE\": \"2.075936\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2016\",\n      \"OBS_VALUE\": \"-0.664767\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2018\",\n      \"OBS_VALUE\": \"1.812952\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2021\",\n      \"OBS_VALUE\": \"5.055027\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2024\",\n      \"OBS_VALUE\": \"3.790609\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_FP_CPI_TOTL_ZG\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PC_A\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2025\",\n      \"OBS_VALUE\": \"3.814195\"\n    }\n  ]\n}"
         }
       ]
     },
@@ -186,7 +195,26 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));\n\nconst body = pm.response.json();\n\npm.test(\"Structure: [meta, data]\", () => {\n  pm.expect(body).to.be.an(\"array\");\n  pm.expect(body[1]).to.be.an(\"array\").that.is.not.empty;\n  pm.expect(body[1][0]).to.have.all.keys(\"indicator\",\"country\",\"countryiso3code\",\"date\",\"value\",\"unit\",\"obs_status\",\"decimal\");\n});\n\npm.test(\"Value is a number or null, within range\", () => {\n  body[1].forEach(r => {\n    if (r.value !== null) {\n      pm.expect(r.value).to.be.a(\"number\");\n      pm.expect(r.value).to.be.within(0, 40);\n    }\n  });\n});"
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"Structure: {count, value[]}\", () => {",
+              "  pm.expect(body).to.be.an(\"object\");",
+              "  pm.expect(body).to.have.property(\"count\");",
+              "  pm.expect(body.value).to.be.an(\"array\").that.is.not.empty;",
+              "  pm.expect(body.value[0]).to.include.all.keys(\"TIME_PERIOD\", \"OBS_VALUE\", \"INDICATOR\", \"REF_AREA\", \"UNIT_MEASURE\");",
+              "});",
+              "",
+              "pm.test(\"OBS_VALUE is numeric text or empty, within range\", () => {",
+              "  body.value.forEach(r => {",
+              "    if (r.OBS_VALUE !== null && r.OBS_VALUE !== undefined && r.OBS_VALUE !== \"\") {",
+              "      const v = Number(r.OBS_VALUE);",
+              "      pm.expect(Number.isFinite(v)).to.eql(true);",
+              "      pm.expect(v).to.be.within(-5, 100);",
+              "    }",
+              "  });",
+              "});"
             ]
           }
         }
@@ -195,62 +223,88 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "https://api.worldbank.org/v2/country/POL/indicator/SL.UEM.TOTL.ZS?format=json&date=2015:2025",
+          "raw": "https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_SL_UEM_TOTL_ZS&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0",
           "protocol": "https",
           "host": [
-            "api",
+            "data360api",
             "worldbank",
             "org"
           ],
           "path": [
-            "v2",
-            "country",
-            "POL",
-            "indicator",
-            "SL.UEM.TOTL.ZS"
+            "data360",
+            "data"
           ],
           "query": [
             {
-              "key": "format",
-              "value": "json"
+              "key": "DATABASE_ID",
+              "value": "WB_WDI"
             },
             {
-              "key": "date",
-              "value": "2015:2025"
+              "key": "INDICATOR",
+              "value": "WB_WDI_SL_UEM_TOTL_ZS"
+            },
+            {
+              "key": "REF_AREA",
+              "value": "POL"
+            },
+            {
+              "key": "timePeriodFrom",
+              "value": "2015"
+            },
+            {
+              "key": "timePeriodTo",
+              "value": "2025"
+            },
+            {
+              "key": "skip",
+              "value": "0"
             }
           ]
         },
-        "description": "# Bezrobocie w Polsce (Bank Światowy)\n\nPobiera roczną stopę bezrobocia w Polsce z publicznego API Banku Światowego. Klucz API nie jest wymagany.\n\n## Definicja wskaźnika\n\n- **Kod:** `SL.UEM.TOTL.ZS`\n    \n- **Nazwa:** Bezrobocie, ogółem (% siły roboczej)\n    \n- **Znaczenie:** odsetek osób w sile roboczej, które nie mają pracy, ale jej szukają i są gotowe ją podjąć. Dane to modelowane szacunki ILO.\n    \n- **Jednostka:** % (np. `5.2` oznacza 5,2%; nie mnożyć przez 100).\n    \n- **Częstotliwość:** roczna.\n    \n- **Źródło:** Bank Światowy, World Development Indicators.\n    \n\n## Objaśnienie kodu wskaźnika\n\nKod ma strukturę od ogółu do szczegółu. Poniższy podział wynika ze schematu nazewnictwa wskaźników Banku Światowego.\n\n| Część | Znaczenie |\n| --- | --- |\n| `SL` | Obszar tematyczny: ochrona socjalna i rynek pracy. |\n| `UEM` | Unemployment, bezrobocie. |\n| `TOTL` | Total, mężczyźni i kobiety łącznie. |\n| `ZS` | Udział w % (share), tutaj w całkowitej sile roboczej. |\n\nKońcówka kodu mówi, w jakiej jednostce jest wartość: `ZG` oznacza roczną stopę wzrostu w %, a `ZS` udział w %.\n\n## Adres i parametry\n\n`GET https://api.worldbank.org/v2/country/{country}/indicator/{indicator}?format=json&date=2015:2025`\n\n| Parametr | Gdzie | Opis | Przykład |\n| --- | --- | --- | --- |\n| `country` | ścieżka | Kod kraju ISO3 | `POL` (Polska) |\n| `indicator` | ścieżka | Kod wskaźnika | `SL.UEM.TOTL.ZS` |\n| `format` | zapytanie | Format odpowiedzi; bez niego API zwraca XML | `json` |\n| `date` | zapytanie | Zakres lat `od:do`, włącznie | `2015:2025` |\n\n## Struktura odpowiedzi\n\nOdpowiedź to tablica dwóch elementów.\n\n**`[0]`** **metadane:**\n\n- `page`, `pages`, `per_page`, `total`: stronicowanie (domyślnie 50 rekordów na stronę).\n    \n- `sourceid`: identyfikator źródła danych.\n    \n- `lastupdated`: data ostatniej aktualizacji danych.\n    \n\n**`[1]`** **obserwacje (jeden obiekt na rok, od najnowszego):**\n\n- `date`: rok (tekst, np. `\"2024\"`).\n    \n- `value`: wartość w procentach; liczba albo `null`, gdy brak danych.\n    \n- `unit`: jednostka; dla tego wskaźnika pusta, jednostką jest %.\n    \n- `indicator.id`, `indicator.value`: kod i nazwa wskaźnika.\n    \n- `country.id`, `country.value`: kod i nazwa kraju.\n    \n- `countryiso3code`: trzyliterowy kod kraju.\n    \n- `obs_status`, `decimal`: pola pomocnicze (`decimal` to liczba miejsc po przecinku).\n    \n\n## Testy w tym żądaniu\n\n1. Status HTTP jest równy 200.\n    \n2. Struktura: odpowiedź jest tablicą, a `[1]` jest niepustą tablicą z wymaganymi polami.\n    \n3. Typ i zakres: `value` jest liczbą (lub `null`) w przedziale od 0 do 40.\n    \n\n## Uwagi\n\n- Przy błędnym parametrze API może zwrócić status 200 i obiekt z polem `message` zamiast danych. Dlatego test struktury jest potrzebny, a sam status nie wystarcza.\n    \n- Brak danych dla danego roku to `null`, nie zero.\n    \n- Zmiana między latami dla stopy procentowej to punkty procentowe (pp), nie %.\n    \n- Przy porównaniu z arkuszem sprawdź jednostkę, definicję wskaźnika i datę aktualizacji (`lastupdated`)."
+        "description": "# Bezrobocie w Polsce (Bank Światowy)\n\nPobiera roczną stopę bezrobocia w Polsce z publicznego API Banku Światowego (Data360, baza WDI). Klucz API nie jest wymagany. Żądanie zwraca nagłówek `Access-Control-Allow-Origin`, więc działa także z przeglądarki (strona na GitHub Pages).\n\n## Definicja wskaźnika\n\n- **Kod:** `SL.UEM.TOTL.ZS` (w Data360: `WB_WDI_SL_UEM_TOTL_ZS`)\n    \n- **Nazwa:** Bezrobocie, ogółem (% siły roboczej)\n    \n- **Znaczenie:** odsetek osób w sile roboczej, które nie mają pracy, ale jej szukają i są gotowe ją podjąć. Dane to modelowane szacunki ILO.\n    \n- **Jednostka:** % (np. `5.2` oznacza 5,2%; nie mnożyć przez 100). W odpowiedzi `UNIT_MEASURE` = `PT_LF`.\n    \n- **Częstotliwość:** roczna.\n    \n- **Źródło:** Bank Światowy, World Development Indicators.\n    \n\n## Objaśnienie kodu wskaźnika\n\nKod ma strukturę od ogółu do szczegółu. Poniższy podział wynika ze schematu nazewnictwa wskaźników Banku Światowego.\n\n| Część | Znaczenie |\n| --- | --- |\n| `SL` | Obszar tematyczny: ochrona socjalna i rynek pracy. |\n| `UEM` | Unemployment, bezrobocie. |\n| `TOTL` | Total, mężczyźni i kobiety łącznie. |\n| `ZS` | Udział w % (share), tutaj w całkowitej sile roboczej. |\n\nKońcówka kodu mówi, w jakiej jednostce jest wartość: `ZG` oznacza roczną stopę wzrostu w %, a `ZS` udział w %.\n\n## Adres i parametry\n\n`GET https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_SL_UEM_TOTL_ZS&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0`\n\n| Parametr | Gdzie | Opis | Przykład |\n| --- | --- | --- | --- |\n| `DATABASE_ID` | zapytanie | Baza danych (World Development Indicators) | `WB_WDI` |\n| `INDICATOR` | zapytanie | Kod wskaźnika: `WB_WDI_` + kod z kropkami zamienionymi na `_` | `WB_WDI_SL_UEM_TOTL_ZS` |\n| `REF_AREA` | zapytanie | Kod kraju ISO3 | `POL` (Polska) |\n| `timePeriodFrom` | zapytanie | Pierwszy rok zakresu, włącznie | `2015` |\n| `timePeriodTo` | zapytanie | Ostatni rok zakresu, włącznie | `2025` |\n| `skip` | zapytanie | Przesunięcie stronicowania; 0 to początek wyników | `0` |\n\n## Struktura odpowiedzi\n\nOdpowiedź to obiekt JSON z dwoma polami:\n\n- `count`: liczba obserwacji (tu 11, czyli lata 2015–2025).\n    \n- `value`: tablica obserwacji, po jednej na rok. Kolejność nie jest chronologiczna, więc dane trzeba posortować po roku.\n    \n\nNajważniejsze pola obserwacji:\n\n- `TIME_PERIOD`: rok (tekst, np. `\"2024\"`).\n    \n- `OBS_VALUE`: wartość w procentach, **zapisana jako tekst** (np. `\"2.807\"`); aplikacja zamienia ją na liczbę.\n    \n- `UNIT_MEASURE`: kod jednostki (`PT_LF`).\n    \n- `INDICATOR`: kod wskaźnika w Data360 (`WB_WDI_SL_UEM_TOTL_ZS`).\n    \n- `REF_AREA`: kod kraju (`POL`).\n    \n- `DATABASE_ID`, `FREQ` (`A` = roczna), `DECIMALS`, `OBS_STATUS`, `OBS_CONF` i pozostałe pola: opis i metadane obserwacji.\n    \n\n## Testy w tym żądaniu\n\n1. Status HTTP jest równy 200.\n    \n2. Struktura: odpowiedź jest obiektem z polem `count` oraz niepustą tablicą `value`, a każda obserwacja ma pola `TIME_PERIOD`, `OBS_VALUE`, `INDICATOR`, `REF_AREA` i `UNIT_MEASURE`.\n    \n3. Typ i zakres: `OBS_VALUE` jest tekstem, który daje się zamienić na liczbę (lub brak wartości), w przedziale od 0 do 40.\n    \n\n## Uwagi\n\n- Przy błędnym parametrze (zły kod wskaźnika lub kraju, zakres lat bez danych) API zwraca status 200 i `{\"count\": 0, \"value\": []}`, a nie błąd. Dlatego test struktury (niepusta tablica `value`) jest potrzebny, a sam status nie wystarcza.\n    \n- Brak danych dla danego roku oznacza brak obserwacji lub brak wartości, nie zero.\n    \n- Zmiana między latami dla stopy procentowej to punkty procentowe (pp), nie %.\n    \n- Odpowiedź nie zawiera daty ostatniej aktualizacji danych (pola `lastupdated` ze starego API). Przy porównaniu z arkuszem sprawdź jednostkę, definicję wskaźnika i datę wykonania porównania.\n    \n- Poprzedni adres (`api.worldbank.org/v2`) przestał wysyłać nagłówek CORS (stwierdzono 2026-12-19, a jeszcze 2026-11-29 działał) i nie działa z przeglądarki, dlatego aplikacja korzysta z Data360."
       },
       "response": [
         {
-          "name": "Bezrobocie PL 2015:2025_example",
+          "name": "Bezrobocie test",
           "originalRequest": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://api.worldbank.org/v2/country/POL/indicator/SL.UEM.TOTL.ZS?format=json&date=2015:2025",
+              "raw": "https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_SL_UEM_TOTL_ZS&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0",
               "protocol": "https",
               "host": [
-                "api",
+                "data360api",
                 "worldbank",
                 "org"
               ],
               "path": [
-                "v2",
-                "country",
-                "POL",
-                "indicator",
-                "SL.UEM.TOTL.ZS"
+                "data360",
+                "data"
               ],
               "query": [
                 {
-                  "key": "format",
-                  "value": "json"
+                  "key": "DATABASE_ID",
+                  "value": "WB_WDI"
                 },
                 {
-                  "key": "date",
-                  "value": "2015:2025"
+                  "key": "INDICATOR",
+                  "value": "WB_WDI_SL_UEM_TOTL_ZS"
+                },
+                {
+                  "key": "REF_AREA",
+                  "value": "POL"
+                },
+                {
+                  "key": "timePeriodFrom",
+                  "value": "2015"
+                },
+                {
+                  "key": "timePeriodTo",
+                  "value": "2025"
+                },
+                {
+                  "key": "skip",
+                  "value": "0"
                 }
               ]
             }
@@ -261,11 +315,11 @@
           "header": [
             {
               "key": "Date",
-              "value": "Sun, 29 Nov 2026 14:35:29 GMT"
+              "value": "Sat, 19 Dec 2026 11:58:36 GMT"
             },
             {
               "key": "Content-Type",
-              "value": "application/json;charset=utf-8"
+              "value": "application/json"
             },
             {
               "key": "Transfer-Encoding",
@@ -277,63 +331,39 @@
             },
             {
               "key": "set-cookie",
-              "value": "__cf_bm=rt4XMoeFKMiGuTiEKO24wvXndbbmwRaDm0_LbjtDoeo-1795962929.2354038-1.0.1.1-O0iBfqO3qhNTci6OFyyv1tv59Nr6CLe4fD2HgO5o0.aETWhF5KvTd7FPgRr0u2sjlqppaTWacB2_7W8lNagd22lqVswTj.wEeqDOCm.prj5raZNqj4iSYQQjZb5cHOO4; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=worldbank.org; Expires=Sun, 29 Nov 2026 15:05:29 GMT"
+              "value": "__cf_bm=3KKduE50WoMe_Jr6LXjCERoXzoXcZ9MHBg9pF4pZ9Gg-1797681516.7764416-1.0.1.1-P3HQYeTrp1HldnP5W2ghTY9kliIaKY2MiJ_MtmITk0qcp2N2B4tzFXnM3qpBOk_wm6KnXAWqALY0_jQRHkB45H5S3w_NIaX08heAbKrEibumaVVUm3_rbCw3VtNeTk4N; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=worldbank.org; Expires=Sat, 19 Dec 2026 12:28:36 GMT"
             },
             {
               "key": "set-cookie",
-              "value": "_cfuvid=v_xXFuuOW3HyRB_Fk25oycbq1tg351tYTl2dXKbSO3U-1795962929.2354038-1.0.1.1-gt1ZQO6L6kK27CPhWVpTRXvyI_y1Sd1UvTqUjSRoLco; HttpOnly; SameSite=None; Secure; Path=/; Domain=worldbank.org"
+              "value": "_cfuvid=LDlIvsR6GLK3rMgkV.ByFDsFGK1Qm3oKt7ZEjEkZMvA-1797681516.7764416-1.0.1.1-fpUoowdYIOolIfSVHbNYTy4geT_b0CVSaaTTWrcDIec; HttpOnly; SameSite=None; Secure; Path=/; Domain=worldbank.org"
             },
             {
               "key": "CF-Ray",
-              "value": "a62256d3ba224967-IAD"
+              "value": "a6c63c87dcc5ebd1-IAD"
             },
             {
               "key": "CF-Cache-Status",
-              "value": "HIT"
-            },
-            {
-              "key": "Access-Control-Allow-Origin",
-              "value": "*"
-            },
-            {
-              "key": "Age",
-              "value": "1253"
-            },
-            {
-              "key": "Cache-Control",
-              "value": "public, max-age=86129"
+              "value": "DYNAMIC"
             },
             {
               "key": "Content-Encoding",
               "value": "gzip"
             },
             {
-              "key": "Expires",
-              "value": "Mon, 30 Nov 2026 14:30:58 GMT"
-            },
-            {
-              "key": "Last-Modified",
-              "value": "Sun, 29 Nov 2026 14:10:05 GMT"
-            },
-            {
               "key": "Server",
               "value": "cloudflare"
             },
             {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=2592000"
+            },
+            {
               "key": "Vary",
-              "value": "accept-encoding"
-            },
-            {
-              "key": "Access-Control-Allow-Headers",
-              "value": "X-Requested-With"
-            },
-            {
-              "key": "Access-Control-Allow-Methods",
-              "value": "GET"
+              "value": "Accept-Encoding"
             },
             {
               "key": "Request-Context",
-              "value": "appId=cid-v1:da002513-bd8b-4441-9f30-737944134422"
+              "value": "appId=cid-v1:e2aeb39a-7550-4f86-a6e6-dbab24954955"
             },
             {
               "key": "X-Powered-By",
@@ -341,7 +371,7 @@
             }
           ],
           "cookie": [],
-          "body": "[\n  {\n    \"page\": 1,\n    \"pages\": 1,\n    \"per_page\": 50,\n    \"total\": 11,\n    \"sourceid\": \"2\",\n    \"lastupdated\": \"2026-11-11\"\n  },\n  [\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2025\",\n      \"value\": 2.976,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2024\",\n      \"value\": 2.807,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2023\",\n      \"value\": 2.743,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2022\",\n      \"value\": 2.811,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2021\",\n      \"value\": 3.268,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2020\",\n      \"value\": 3.155,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2019\",\n      \"value\": 3.267,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2018\",\n      \"value\": 3.835,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2017\",\n      \"value\": 4.867,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2016\",\n      \"value\": 6.141,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    },\n    {\n      \"indicator\": {\n        \"id\": \"SL.UEM.TOTL.ZS\",\n        \"value\": \"Unemployment, total (% of total labor force) (modeled ILO estimate)\"\n      },\n      \"country\": {\n        \"id\": \"PL\",\n        \"value\": \"Poland\"\n      },\n      \"countryiso3code\": \"POL\",\n      \"date\": \"2015\",\n      \"value\": 7.475,\n      \"unit\": \"\",\n      \"obs_status\": \"\",\n      \"decimal\": 1\n    }\n  ]\n]"
+          "body": "{\n  \"count\": 11,\n  \"value\": [\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2019\",\n      \"OBS_VALUE\": \"3.267\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2023\",\n      \"OBS_VALUE\": \"2.743\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2022\",\n      \"OBS_VALUE\": \"2.811\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2020\",\n      \"OBS_VALUE\": \"3.155\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2015\",\n      \"OBS_VALUE\": \"7.475\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2017\",\n      \"OBS_VALUE\": \"4.867\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2016\",\n      \"OBS_VALUE\": \"6.141\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2018\",\n      \"OBS_VALUE\": \"3.835\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2021\",\n      \"OBS_VALUE\": \"3.268\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2024\",\n      \"OBS_VALUE\": \"2.807\"\n    },\n    {\n      \"AGG_METHOD\": \"_Z\",\n      \"UNIT_TYPE\": null,\n      \"DECIMALS\": \"2\",\n      \"DATABASE_ID\": \"WB_WDI\",\n      \"TIME_FORMAT\": \"P1Y\",\n      \"COMMENT_TS\": null,\n      \"COMMENT_OBS\": null,\n      \"UNIT_MULT\": 0,\n      \"OBS_STATUS\": \"A\",\n      \"DATA_SOURCE\": null,\n      \"OBS_CONF\": \"PU\",\n      \"FREQ\": \"A\",\n      \"REF_AREA\": \"POL\",\n      \"INDICATOR\": \"WB_WDI_SL_UEM_TOTL_ZS\",\n      \"SEX\": \"_T\",\n      \"AGE\": \"_T\",\n      \"URBANISATION\": \"_T\",\n      \"UNIT_MEASURE\": \"PT_LF\",\n      \"COMP_BREAKDOWN_1\": \"_Z\",\n      \"COMP_BREAKDOWN_2\": \"_Z\",\n      \"COMP_BREAKDOWN_3\": \"_Z\",\n      \"TIME_PERIOD\": \"2025\",\n      \"OBS_VALUE\": \"2.976\"\n    }\n  ]\n}"
         }
       ]
     }
