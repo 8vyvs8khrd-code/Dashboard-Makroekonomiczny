@@ -111,7 +111,7 @@ export const InsightsAndSourcePanel: React.FC<InsightsAndSourcePanelProps> = ({
           <div className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
             <p>
               <span className="font-medium text-slate-900">
-                Bank Światowy (World Bank Open Data API v2)
+                Bank Światowy (World Bank Data360 API, baza WDI)
               </span>{' '}
               · Kraj: Polska (<span className="font-mono">POL</span>) · Zakres
               źródłowy: <span className="font-mono tabular-nums">2015–2025</span>

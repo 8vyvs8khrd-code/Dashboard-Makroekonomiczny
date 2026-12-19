@@ -2,7 +2,7 @@
 
 ## Opis projektu
 
-Projekt zaliczeniowy z Computer Science (Akademia Leona Koźmińskiego), wariant 1: dashboard makroekonomiczny. Dane są pobierane z publicznego API Banku Światowego bezpośrednio w przeglądarce, bez klucza.
+Projekt zaliczeniowy z Computer Science (Akademia Leona Koźmińskiego), wariant 1: dashboard makroekonomiczny. Dane są pobierane z publicznego API Data360 Banku Światowego (baza WDI) bezpośrednio w przeglądarce, bez klucza.
 
 **Pytanie:** jak zmieniały się inflacja i bezrobocie w Polsce w latach 2015–2025?
 
@@ -12,7 +12,7 @@ Projekt zaliczeniowy z Computer Science (Akademia Leona Koźmińskiego), wariant
 
 ## Źródła danych
 
-Dane pochodzą z Banku Światowego (World Development Indicators) przez publiczne API, które nie wymaga klucza.
+Dane pochodzą z Banku Światowego (World Development Indicators) przez publiczne API Data360 (baza WDI), które nie wymaga klucza.
 
 | Wskaźnik | Kod | Opis | Jednostka | Częstotliwość |
 | --- | --- | --- | --- | --- |
@@ -21,14 +21,16 @@ Dane pochodzą z Banku Światowego (World Development Indicators) przez publiczn
 
 **Adresy żądań:**
 
-- Inflacja: `https://api.worldbank.org/v2/country/POL/indicator/FP.CPI.TOTL.ZG?format=json&date=2015:2025`
-- Bezrobocie: `https://api.worldbank.org/v2/country/POL/indicator/SL.UEM.TOTL.ZS?format=json&date=2015:2025`
+- Inflacja: `https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_FP_CPI_TOTL_ZG&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0`
+- Bezrobocie: `https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_SL_UEM_TOTL_ZS&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0`
 
-Data ostatniej aktualizacji danych według API: 2026-11-11 (pole `lastupdated` w metadanych odpowiedzi).
+**Parametry i format odpowiedzi:** `DATABASE_ID` (baza, `WB_WDI` to World Development Indicators), `INDICATOR` (`WB_WDI_` plus kod wskaźnika z kropkami zamienionymi na `_`), `REF_AREA` (kraj ISO3), `timePeriodFrom` i `timePeriodTo` (zakres lat), `skip` (przesunięcie stronicowania). Odpowiedź to obiekt `{ "count": 11, "value": [...] }`, a każda obserwacja ma m.in. `TIME_PERIOD` (rok) i `OBS_VALUE` (wartość zapisana jako tekst).
+
+**Zmiana adresu API (2026-12-19):** pierwotnie aplikacja używała `api.worldbank.org/v2/country/...`; między 2026-11-29 a 2026-12-19 ten endpoint przestał zwracać nagłówek `Access-Control-Allow-Origin`, więc przeglądarka blokowała zapytania ze strony na GitHub Pages (błąd CORS). Aplikację, kolekcję Postmana i dokumentację przepięto na Data360, które zwraca te same wskaźniki WDI z poprawnymi nagłówkami CORS. Wartości zgadzają się ze starym API (np. inflacja 2023: 11,529 %, bezrobocie 2024: 2,807 %).
 
 **Objaśnienie kodów:** `FP.CPI.TOTL.ZG` to obszar cen (`FP`), indeks cen konsumenckich (`CPI`), wszystkie kategorie łącznie (`TOTL`) i roczna stopa wzrostu w % (`ZG`). `SL.UEM.TOTL.ZS` to rynek pracy (`SL`), bezrobocie (`UEM`), ogółem (`TOTL`) i udział w % (`ZS`). Wskaźnik `SL.UEM.TOTL.NE.ZS` (szacunek krajowy) jest innym wskaźnikiem i nie jest używany.
 
-**Wartości:** są już w procentach (np. `3.81` oznacza 3,81 %), więc nie mnoży się ich przez 100. Pole `unit` w odpowiedzi jest puste, jednostkę `%` ustawia aplikacja. Brak danych to `null` (w CSV pusta komórka), nigdy zero.
+**Wartości:** są już w procentach (np. `3.81` oznacza 3,81 %), więc nie mnoży się ich przez 100. `OBS_VALUE` jest tekstem (np. `"3.790609"`), a aplikacja zamienia je na liczbę; jednostkę opisuje `UNIT_MEASURE` (`PC_A` dla inflacji, `PT_LF` dla bezrobocia), a w aplikacji ustawiona jest jednostka `%`. Brak danych to `null` (w CSV pusta komórka), nigdy zero.
 
 **Dokumentacja i strony wskaźników:** [dokumentacja API](https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api-documentation), [inflacja](https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG?locations=PL), [bezrobocie](https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS?locations=PL).
 
@@ -61,15 +63,15 @@ Pliki `proba.xlsx` i `dane_testowe.csv` zawierają dane fikcyjne i służą tylk
 
 Plik: `postman/Projekt - zaliczenie Generatywna AI.postman_collection.json` (eksport v2.1). Kolekcja zawiera dwa żądania GET (`Inflacja`, `Bezrobocie`), każde z:
 
-- opisem parametrów (`format`, `date`) i pól odpowiedzi w zakładce Docs, wraz z objaśnieniem kodu wskaźnika i jednostki,
+- opisem parametrów (`DATABASE_ID`, `INDICATOR`, `REF_AREA`, `timePeriodFrom`, `timePeriodTo`, `skip`) i pól odpowiedzi w zakładce Docs, wraz z objaśnieniem kodu wskaźnika i jednostki,
 - zapisaną przykładową odpowiedzią,
-- trzema testami: status HTTP 200, struktura odpowiedzi (tablica `[metadane, obserwacje]` z wymaganymi polami) oraz typ i zakres pola `value` (liczba lub `null`; inflacja od −5 do 100, bezrobocie od 0 do 40).
+- trzema testami: status HTTP 200; struktura (obiekt z polem `count` i niepustą tablicą `value`, której obserwacje mają `TIME_PERIOD`, `OBS_VALUE`, `INDICATOR`, `REF_AREA`, `UNIT_MEASURE`); typ i zakres `OBS_VALUE` (tekst zamienialny na liczbę lub brak wartości; inflacja od −5 do 100, bezrobocie od 0 do 40). Przy błędnym parametrze API zwraca status 200 i pustą tablicę `value`, dlatego test struktury wymaga niepustej tablicy.
 
 ## Porównanie danych z API i ze strony Banku Światowego
 
-Wartości z API zgadzają się ze stroną data.worldbank.org w granicach zaokrąglenia. Porównano po dwie obserwacje dla każdego wskaźnika (Polska, dane roczne). Dane zaktualizowane przez Bank Światowy: 2026-11-11. Porównanie wykonano: 2026-11-29.
+Wartości z API zgadzają się ze stroną data.worldbank.org w granicach zaokrąglenia. Porównano po dwie obserwacje dla każdego wskaźnika (Polska, dane roczne). Porównanie wykonano 2026-11-29 na starym endpoincie i powtórzono 2026-12-19 dla Data360, wartości są takie same; odpowiedź nowego API nie podaje daty aktualizacji danych.
 
-| Wskaźnik | Rok | API (Postman) | Strona WB | Różnica (wartość bezwzględna) | Tolerancja | Zgodne |
+| Wskaźnik | Rok | API (Data360) | Strona WB | Różnica (wartość bezwzględna) | Tolerancja | Zgodne |
 | --- | --- | --- | --- | --- | --- | --- |
 | Inflacja | 2019 | 2,227 % | 2,2 % | 0,027 | 0,05 | tak |
 | Inflacja | 2023 | 11,529 % | 11,5 % | 0,029 | 0,05 | tak |
@@ -93,10 +95,8 @@ Strona podaje jedno miejsce po przecinku, a API trzy, więc największa możliwa
 
 ## Test dostępu z przeglądarki (GitHub Pages)
 
-Przeglądarka pobiera odpowiedź API Banku Światowego bez klucza i bez błędu CORS. Strona testowa wyświetliła dane dla Polski (inflacja 2025: 3,814 %, 2024: 3,791 %, 2023: 11,529 %), zgodne z Postmanem i plikiem CSV.
-
-- **Strona testowa:** [https://8vyvs8khrd-code.github.io/test-api-genAI-zal/](https://8vyvs8khrd-code.github.io/test-api-genAI-zal/)
-- **Data testu:** 2026-11-29
+- **2026-12-19 (Data360):** dashboard na GitHub Pages pobiera dane z `data360api.worldbank.org` bez klucza i bez błędu CORS.
+- **2026-11-29 (stary endpoint):** test na stronie [https://8vyvs8khrd-code.github.io/test-api-genAI-zal/](https://8vyvs8khrd-code.github.io/test-api-genAI-zal/) dotyczył starego endpointu (`api.worldbank.org/v2`), który później przestał wysyłać nagłówek CORS. Strona testowa wyświetliła wówczas dane dla Polski (inflacja 2025: 3,814 %, 2024: 3,791 %, 2023: 11,529 %), zgodne z Postmanem i plikiem CSV.
 
 ## Obliczenia
 
@@ -123,7 +123,7 @@ Miara: zmiana rok do roku w punktach procentowych (pp), bo oba wskaźniki są ju
 
 **Przypadek błędu**
 
-1. W narzędziach przeglądarki (Network, Block Request URL) zablokowano żądanie do `api.worldbank.org`, po czym odświeżono stronę.
+1. W narzędziach przeglądarki (Network, Block Request URL) zablokowano żądanie do `data360api.worldbank.org`, po czym odświeżono stronę.
 2. Aplikacja pokazuje komunikat „Błąd połączenia z publicznym API Banku Światowego." z podpowiedzią „Sprawdź połączenie z internetem lub spróbuj ponownie za chwilę." oraz przyciski „Spróbuj ponownie" i „Wybierz plik lokalny". Wystarczy zablokować jedno z dwóch żądań, bo dashboard wymaga obu wskaźników.
 3. Po odblokowaniu żądania i kliknięciu „Spróbuj ponownie" dane wczytują się ponownie.
 
@@ -136,4 +136,4 @@ Miara: zmiana rok do roku w punktach procentowych (pp), bo oba wskaźniki są ju
 
 ## Wykorzystanie AI
 
-Prototyp i integrację z API zbudowano z pomocą Google AI Studio. Żądania i testy API przygotowano w Postmanie. Asystent AI pomagał w planowaniu oraz redakcji dokumentacji. Wyniki sprawdzono ręcznie. Klucze i hasła nie są przechowywane w repozytorium ani w kodzie dostarczanym do przeglądarki (API nie wymaga klucza).
+Prototyp i integrację z API zbudowano z pomocą Google AI Studio. Żądania i testy API przygotowano w Postmanie. Asystent AI pomagał w planowaniu oraz redakcji dokumentacji. Zmianę adresu API po problemie z CORS wykonano z pomocą asystenta AI. Wyniki sprawdzono ręcznie. Klucze i hasła nie są przechowywane w repozytorium ani w kodzie dostarczanym do przeglądarki (API nie wymaga klucza).

@@ -10,27 +10,26 @@ export const WORLD_BANK_ENDPOINTS = [
     key: 'inflation',
     code: 'FP.CPI.TOTL.ZG',
     label: 'Inflacja',
-    url: 'https://api.worldbank.org/v2/country/POL/indicator/FP.CPI.TOTL.ZG?format=json&date=2015:2025',
+    name: 'Inflation, consumer prices (annual %)',
+    url: 'https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_FP_CPI_TOTL_ZG&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0',
   },
   {
     key: 'unemployment',
     code: 'SL.UEM.TOTL.ZS',
     label: 'Bezrobocie',
-    url: 'https://api.worldbank.org/v2/country/POL/indicator/SL.UEM.TOTL.ZS?format=json&date=2015:2025',
+    name: 'Unemployment, total (% of total labor force) (modeled ILO estimate)',
+    url: 'https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_SL_UEM_TOTL_ZS&REF_AREA=POL&timePeriodFrom=2015&timePeriodTo=2025&skip=0',
   },
 ] as const;
 
 interface WorldBankObservation {
-  date?: string | number | null;
-  value?: number | null;
-  indicator?: {
-    id?: string;
-    value?: string;
-  } | null;
+  TIME_PERIOD?: string | number | null;
+  OBS_VALUE?: string | number | null;
 }
 
-interface WorldBankMetadata {
-  message?: Array<{ id?: string; key?: string; value?: string }>;
+interface WorldBankData360Response {
+  count?: number;
+  value?: unknown;
 }
 
 export class WorldBankApiError extends Error {
@@ -44,33 +43,21 @@ export class WorldBankApiError extends Error {
 }
 
 /**
- * Przekształca odpowiedź API Banku Światowego ([metadane, obserwacje])
+ * Przekształca odpowiedź World Bank Data360 API ({ count, value: [...] })
  * na kanoniczne rekordy prototypu: data, wskaznik, wartosc, jednostka.
  */
 export function transformWorldBankResponse(
   payload: unknown,
-  fallbackIndicatorName?: string,
+  indicatorName: string,
 ): PrototypeRecord[] {
-  if (!Array.isArray(payload) || payload.length < 1) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new WorldBankApiError(
       'Otrzymano nieprawidłową strukturę odpowiedzi z API Banku Światowego.',
-      'Oczekiwano tablicy zawierającej metadane oraz listę obserwacji.',
+      'Oczekiwano obiektu zawierającego listę obserwacji w polu value.',
     );
   }
 
-  const metadata = payload[0] as WorldBankMetadata | null | undefined;
-  if (metadata && Array.isArray(metadata.message) && metadata.message.length > 0) {
-    const apiMessage = metadata.message
-      .map((item) => item.value || item.key)
-      .filter(Boolean)
-      .join(' ');
-    throw new WorldBankApiError(
-      'API Banku Światowego zwróciło błąd dla zapytania.',
-      apiMessage || 'Sprawdź parametry zapytania lub spróbuj ponownie.',
-    );
-  }
-
-  const rawObservations = payload[1];
+  const rawObservations = (payload as WorldBankData360Response).value;
   if (rawObservations === null || rawObservations === undefined) {
     return [];
   }
@@ -78,10 +65,11 @@ export function transformWorldBankResponse(
   if (!Array.isArray(rawObservations)) {
     throw new WorldBankApiError(
       'Otrzymano nieprawidłową listę obserwacji z API Banku Światowego.',
-      'Drugim elementem odpowiedzi powinna być tablica obserwacji lub wartość null.',
+      'Pole value w odpowiedzi powinno być tablicą obserwacji.',
     );
   }
 
+  const rawIndicator = indicatorName.trim();
   const records: PrototypeRecord[] = [];
 
   for (const item of rawObservations) {
@@ -91,19 +79,23 @@ export function transformWorldBankResponse(
 
     const obs = item as WorldBankObservation;
     const rawDate =
-      obs.date === null || obs.date === undefined ? '' : String(obs.date).trim();
-    const rawIndicator =
-      obs.indicator && typeof obs.indicator.value === 'string'
-        ? obs.indicator.value.trim()
-        : fallbackIndicatorName ?? '';
+      obs.TIME_PERIOD === null || obs.TIME_PERIOD === undefined
+        ? ''
+        : String(obs.TIME_PERIOD).trim();
 
     if (!rawDate || !rawIndicator) {
       continue;
     }
 
     let wartosc: number | null = null;
-    if (typeof obs.value === 'number' && Number.isFinite(obs.value)) {
-      wartosc = obs.value === 0 ? 0 : obs.value;
+    if (obs.OBS_VALUE !== null && obs.OBS_VALUE !== undefined) {
+      const trimmedValue = String(obs.OBS_VALUE).trim();
+      if (trimmedValue !== '') {
+        const parsed = Number(trimmedValue);
+        if (Number.isFinite(parsed)) {
+          wartosc = parsed === 0 ? 0 : parsed;
+        }
+      }
     }
 
     records.push({
@@ -275,7 +267,7 @@ async function fetchIndicatorObservations(
     );
   }
 
-  const records = transformWorldBankResponse(json, endpoint.label);
+  const records = transformWorldBankResponse(json, endpoint.name);
   return records;
 }
 
